@@ -1,0 +1,5 @@
+# Validation record
+
+Authoring environment: Node 22.16.0, npm 10.9.2. Four unit tests passed (money, FX, HMAC, fingerprint/state). Syntax checks ran successfully. npm registry DNS returned EAI_AGAIN; no dependencies installed, no lockfile generated. Docker executable absent. Therefore no MySQL integration, HTTP smoke, race, migration, load or restore test was executed. Integration source is provided; CI is configured but has not run. No GitHub repository created or push performed.
+
+Integration test checks parallel same-key creation, changed-key payload rejection, insufficient funds, cross-tenant access, same-person approval denial, timeout/unknown/recovery, duplicate webhook, settlement and final wallet/provider/journal counts. Additional test work: concurrent different-key overspend, expired lease crash recovery, true out-of-order callbacks, failed payment release, cancellation races, daily limit contention, webhook mismatch quarantine, large-data EXPLAIN and actual restore. These are not passing tests yet. Run in clean isolated MySQL and inspect every invariant before using the project as an interview demonstration.

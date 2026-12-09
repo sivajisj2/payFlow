@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: PayFlow practice API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+security:
+  - bearer: []
+paths:
+  /health/live:
+    get:
+      security: []
+      responses:
+        '200': {description: Live}
+  /health/ready:
+    get:
+      security: []
+      responses:
+        '200': {description: Database reachable}
+  /payments:
+    get:
+      parameters:
+        - {name: currency, in: query, schema: {type: string}}
+        - {name: cursor, in: query, schema: {type: string}}
+      responses:
+        '200': {description: Tenant history and next cursor}
+    post:
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, beneficiary]
+              properties:
+                amount: {type: string, pattern: '^[1-9][0-9]{0,14}$'}
+                currency: {type: string, enum: [USD, EUR, GBP, INR, JPY, KWD]}
+                beneficiary: {type: string}
+                scenario: {type: string, enum: [success, failure, timeout]}
+      responses:
+        '202': {description: Payment reserved or replayed}
+        '409': {description: Idempotency conflict or insufficient funds}
+  /payments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      responses:
+        '200': {description: Tenant payment}
+        '404': {description: Not found}
+  /payments/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      responses:
+        '200': {description: Approved and queued}
+        '403': {description: Forbidden}
+        '409': {description: Invalid state, changed beneficiary or limit}
+  /payments/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      responses:
+        '200': {description: Reservation released}
+        '409': {description: Cannot cancel}
+  /payments/{id}/settle:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      responses:
+        '200': {description: Settlement recorded}
+        '409': {description: Unmatched settlement}
+  /balances:
+    get:
+      responses:
+        '200': {description: Tenant balances}
+  /ledger:
+    get:
+      responses:
+        '200': {description: Latest paired journals}
+  /audit:
+    get:
+      responses:
+        '200': {description: Latest tenant audit events}
+  /reconciliation:
+    get:
+      responses:
+        '200': {description: Discrepancies}
+  /fx/estimate:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, from, to, numerator, denominator]
+              properties:
+                amount: {type: string}
+                from: {type: string}
+                to: {type: string}
+                numerator: {type: string}
+                denominator: {type: string}
+      responses:
+        '200': {description: Non-executable estimate}
+  /webhooks/mock:
+    post:
+      security: []
+      parameters:
+        - {name: x-timestamp, in: header, required: true, schema: {type: string}}
+        - {name: x-signature, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, paymentId]
+              properties:
+                eventId: {type: string}
+                paymentId: {type: string, format: uuid}
+      responses:
+        '202': {description: Persisted inbox event}
+        '401': {description: Invalid signature}
+        '409': {description: Conflicting event identity}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
